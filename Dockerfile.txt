@@ -1,0 +1,39 @@
+
+FROM ubuntu:20.04 AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+# Create group 'crontab' to avoid tmpfiles.d error
+RUN groupadd crontab
+
+RUN apt-get update && \
+    apt-get install -y cron && \
+    useradd -ms /bin/bash abc
+
+# Create a folder and change ownership
+RUN mkdir /opt/eval && \
+    chown abc:abc /opt/eval
+
+# Stage 2: Intermediate
+FROM base AS intermediate
+
+# Copy script and make it executable
+COPY  question_2a.sh  /opt/question_2a.sh
+RUN chmod +x /opt/question_2a.sh
+
+# Setup cron job (placeholder cron, updated in later stages)
+RUN echo "* * * * * abc /opt/question_2a.sh " >> /etc/crontab
+
+# Stage 3: Cleanup (Run script with 0 as input)
+FROM intermediate AS cleanup
+
+# Run script manually with input 0 as abc user
+USER abc
+RUN /opt/question_2a.sh 0
+
+# Stage 4: Create (Run script with 1 as input)
+FROM intermediate AS create
+
+# Run script manually with input 1 as abc user
+USER abc
+RUN /opt/question_2a.sh 1
+EXPOSE 80
